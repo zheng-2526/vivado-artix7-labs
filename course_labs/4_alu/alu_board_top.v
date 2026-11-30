@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 
-// Board-level wrapper for the FPGA-A7-PRJ-UDB-V1.3 lab box.
-// The supplied lcd_module checkpoint handles touchscreen entry and display.
+// FPGA-A7-PRJ-UDB-V1.3 的板级顶层。
+// 触摸输入由 lcd_module 送给本模块，运算核心的结果再交给它显示。
 module alu_board_top (
     input  wire       clk,
     input  wire       resetn,
@@ -25,8 +25,7 @@ module alu_board_top (
     wire lcd_clock;
     wire clock_locked;
 
-    // The board oscillator runs at 100 MHz. The supplied LCD driver uses
-    // a 25 MHz input to derive its display and touchscreen timings.
+    // 板载时钟为 100 MHz，MMCM 按 100 × 10 ÷ 40 产生 25 MHz 的 LCD 时钟。
     MMCME2_BASE #(
         .CLKIN1_PERIOD(10.0),
         .CLKFBOUT_MULT_F(10.0),
@@ -38,6 +37,7 @@ module alu_board_top (
     );
     BUFG u_lcd_clock_buffer (.I(lcd_clock_unbuffered), .O(lcd_clock));
 
+    // 复位按下时立即拉低内部复位。时钟锁定且按键松开后，同步释放复位。
     wire reset_request_n = resetn & clock_locked;
     (* ASYNC_REG = "TRUE" *) reg [1:0] reset_release = 2'b00;
     wire lcd_resetn = reset_release[1];
@@ -48,6 +48,7 @@ module alu_board_top (
             reset_release <= {reset_release[0], 1'b1};
     end
 
+    // 拨码开关是异步输入，经过两级寄存器同步到 LCD 时钟域。
     (* ASYNC_REG = "TRUE" *) reg [1:0] input_sel_meta;
     (* ASYNC_REG = "TRUE" *) reg [1:0] input_sel_sync;
     always @(posedge lcd_clock) begin
@@ -65,8 +66,7 @@ module alu_board_top (
     wire        carry_flag;
     wire        zero_flag;
 
-    // input_sel=00: touchscreen entry is {Cin, one-hot ALU control};
-    // input_sel=10: load A; input_sel=11: load B.
+    // 输入选择按 SW19:SW18 排列：00 存控制字，10 存 A，11 存 B。
     reg         display_valid;
     reg  [39:0] display_name;
     reg  [31:0] display_value;
@@ -74,10 +74,11 @@ module alu_board_top (
     wire        input_valid;
     wire [31:0] input_value;
 
+    // 控制字 bit 13 是 Cin。例如 2800 表示选择 ADD 并令 Cin=1。
     assign cin = alu_control[13];
 
-    // The course board interface uses the manual's one-hot control word.
-    // ALUOp is decoded internally to the compact core's 0..12 encoding.
+    // 低 13 位采用独热编码，每个运算对应一位；译码后用 0～12 选择 ALU 运算。
+    // 未匹配的控制字译成 15，进入 ALU 的 default 分支。
     always @* begin
         case (alu_control[12:0])
             13'h0800: alu_op = 4'd0;  // ADD
@@ -102,7 +103,7 @@ module alu_board_top (
         .Result(result), .C(carry_flag), .Z(zero_flag)
     );
 
-    // The board's discrete LED is active-low (as in the supplied adder demo).
+    // 板上的进位指示灯沿用取反接法，LCD 仍显示原始 C 标志。
     assign led_cout = ~carry_flag;
 
     lcd_module u_lcd (
@@ -116,6 +117,7 @@ module alu_board_top (
         .ct_scl(ct_scl), .ct_rstn(ct_rstn)
     );
 
+    // 触摸屏确认输入后，input_valid 为高时只写入所选的一项。
     always @(posedge lcd_clock) begin
         if (!lcd_resetn) begin
             operand_a <= 32'd0;
@@ -131,7 +133,7 @@ module alu_board_top (
         end
     end
 
-    // The LCD displays A, B, operation control, result and C/Z.
+    // LCD 驱动依次请求各个显示项。C_Z 的 bit 1 是 C，bit 0 是 Z。
     always @(posedge lcd_clock) begin
         case (display_number)
             6'd1: begin
