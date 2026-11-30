@@ -34,6 +34,6 @@ vivado -mode batch -source .\scripts\build_course_labs.tcl
 
 也可用 `-tclargs` 指定一个或多个实验目录名，例如 `-tclargs 4_alu 11_single_cycle_mul`。
 
-如果 Vivado 2019.2 显示中文注释乱码，可以下载 [GBK 编码的加法器和 ALU 源码](downloads/Vivado2019.2-GBK-comments.zip)。包里有 `adder32.v`、`alu32.v` 和 `alu_board_top.v`，代码内容与对应的 UTF-8 源码一致。
+如果 Vivado 2019.2 显示中文注释乱码，可以下载 [GBK 编码的加法器和 ALU 源码](downloads/Vivado2019.2-GBK-comments.zip)。包里有 `adder32.v`、`adder_display.v`、`alu32.v` 和 `alu_board_top.v`，代码内容与对应的 UTF-8 源码一致。
 
 课程示例来源、调整范围和检查点信息见 [来源说明](PROVENANCE.md)。Vivado 构建与实物上板验证分别记录，实验箱的触摸、按键和显示需要现场确认。

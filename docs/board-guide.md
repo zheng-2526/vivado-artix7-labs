@@ -15,7 +15,7 @@
 
 | 文件 | 功能和上手步骤 |
 |---|---|
-| 1adder_display.bit | 32 位加法器。SW18=0 输入 A，SW18=1 输入 B。SW19 设置 Cin，SW20=0 选择直接加法，SW20=1 选择串行进位。LCD 的 STYLE 显示当前实现。输入 A=FFFFFFFF、B=1、Cin=0，切换两种实现时都应看到 RESUL=00000000、C_Z=00000003。 |
+| 1adder_display.bit | 32 位加法器。SW18=0 输入 A，SW18=1 输入 B。SW19 设置 Cin，SW20=0 选择直接加法，SW20=1 选择串行进位。LCD 的 STYLE 显示当前实现，OVFL 显示有符号溢出 V。输入 A=FFFFFFFF、B=1、Cin=0，两种实现都应显示 RESUL=00000000、C_Z=00000003、OVFL=00000000。 |
 | 2multiply_display.bit | 32 位有符号串行乘法。先把 SW19 拨上。SW18=0 输入 A，SW18=1 输入 B。输入后把 SW19 拨下启动。LCD 的 PRO_H、PRO_L 显示 64 位乘积，DONE=1 表示完成。每次重算先把 SW19 拨回 0，再拨到 1。 |
 | 3regfile_display.bit | 32×32 位寄存器堆，提供两路读口。SW18 是写使能，先保持 0。SW19:SW20 的 00、01、10、11 分别选择读地址 1、读地址 2、写地址、写数据。例：设置读地址 1 和写地址为 3、写数据为 1234，短暂将 SW18 置 1 再拨回 0，RDAT1 应显示 00001234。 |
 | 4alu_display.bit | 32 位 ALU。按 SW19:SW18 排列，00 输入控制字、10 输入 A、11 输入 B。控制字、操作数各按一次 OK。LCD 的 RESUL 显示结果，C_Z 的 bit 1 是进位，bit 0 是零标志。 |
@@ -23,6 +23,16 @@
 | 6single_cycle_cpu_display.bit | 单周期 CPU。按 SW_STEP0 逐条执行预置程序。看 PC、INST 和 REGnn。触摸输入字节地址可观察 MADDR 和 MDATA。 |
 | 7multi_cycle_cpu_display.bit | 多周期 CPU。每按一次 SW_STEP0 推进一步，单条指令会跨多个步。看 IF_PC、ID_PC、EXEPC、MEMPC、WB_PC 和 STATE。输入字节地址后再按一步可刷新同步 RAM 的读数。 |
 | 8pipeline_cpu_display.bit | 五级流水线 CPU。每按一次 SW_STEP0 推进一步。看各级 PC、VALID、HI 和 LO。输入字节地址后再按一步可刷新同步 RAM 的读数。 |
+
+### 加法器的进位和溢出
+
+`C_Z` 的 bit 1 是无符号加法的最高位进位 `C`，bit 0 是零标志 `Z`。`OVFL` 单独显示有符号溢出 `V`。以下用例均令 SW19 向上（`Cin=0`），也可以拨动 SW20 对比两种加法器的显示。
+
+| A | B | RESUL | C_Z | OVFL |
+|---|---|---|---|---|
+| FFFFFFFF | 00000001 | 00000000 | 00000003 | 00000000 |
+| 7FFFFFFF | 00000001 | 80000000 | 00000000 | 00000001 |
+| 80000000 | FFFFFFFF | 7FFFFFFF | 00000002 | 00000001 |
 
 ### ALU 控制字
 

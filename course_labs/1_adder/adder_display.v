@@ -45,12 +45,13 @@ module adder_display(
     wire        adder_cout;
     
     wire [31:0] plus_sum, ripple_sum;
-    wire plus_c, plus_z, ripple_c, ripple_z;
+    wire plus_c, plus_z, plus_v, ripple_c, ripple_z, ripple_v;
     adder32_plus add_plus (.A(adder_operand1), .B(adder_operand2), .Cin(adder_cin),
-        .S(plus_sum), .C(plus_c), .Z(plus_z));
+        .S(plus_sum), .C(plus_c), .Z(plus_z), .V(plus_v));
     adder32_ripple add_ripple (.A(adder_operand1), .B(adder_operand2), .Cin(adder_cin),
-        .S(ripple_sum), .C(ripple_c), .Z(ripple_z));
+        .S(ripple_sum), .C(ripple_c), .Z(ripple_z), .V(ripple_v));
     wire selected_z = sw_ripple ? ripple_z : plus_z;
+    wire selected_v = sw_ripple ? ripple_v : plus_v;
     assign adder_result = sw_ripple ? ripple_sum : plus_sum;
     assign adder_cout = sw_ripple ? ripple_c : plus_c;
 
@@ -161,6 +162,12 @@ module adder_display(
                 display_valid <= 1'b1;
                 display_name  <= "STYLE";
                 display_value <= {31'd0, sw_ripple};
+            end
+            6'd6 :
+            begin
+                display_valid <= 1'b1;
+                display_name  <= "OVFL ";
+                display_value <= {31'd0, selected_v};
             end
             default :
             begin
