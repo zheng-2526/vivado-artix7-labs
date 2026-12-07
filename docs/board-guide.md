@@ -54,7 +54,7 @@
 |---|---|
 | 9booth_display.bit | 基 4 Booth 串行乘法，每步处理两个乘数位，运算核心用 16 步。操作和 2multiply_display.bit 相同。 |
 | 10wallace_display.bit | Booth 部分积和 Wallace 进位保存压缩树。操作和 2multiply_display.bit 相同。可用 A=FFFFFFFD、B=7 对照三个乘法器，结果 PRO_H:PRO_L 应是 FFFFFFFF:FFFFFFEB。 |
-| 11single_cycle_mul_display.bit | 单周期 CPU 增加 MIPS MUL 指令。初次复位后单步执行，预置程序把 −3×7 写到 REG03，再存入字节地址 0。执行四条指令后 REG03 和 MDATA 应为 FFFFFFEB。 |
+| 11single_cycle_mul_display.bit | 单周期 CPU 执行课程通知的 6! 程序。SW18 向上并复位后，按 SW_STEP0 单步到 DONE=1，REG08 应为 000002D0。SW18 向下并重新复位，阶乘结束后继续测试负数，最终 REG09 应为 FFFFFD30。 |
 | 12data_ram_display.bit | 数据 RAM。SW18:SW19 的 00 输入 ADDR、01 输入 WDATA、10 输入 T_ADD。SW20～SW23 是四个字节写使能，先全部向上输入地址和数据，再拨下对应写使能写入，最后拨回。例：ADDR=4、WDATA=12345678，全字写入后输入 T_ADD=4，T_DAT 应显示 12345678。 |
 | 13bcd_counter_display.bit | 八个拨码开关组成一个 0～255 的二进制输入，LCD 显示 INPUT（十六进制）和 BCD（十进制数字）。SEC 每秒加 1，59 后回到 00。LED 显示各开关状态。配套的 board.xdc 可以用来练习重新分配引脚。 |
 

@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 //*************************************************************************
 //   > 文件名: single_cycle_cpu.v
-//   > 描述  :单周期CPU模块，共实现16条指令
+//   > 描述  :单周期 CPU，在基础课程指令上增加 MUL
 //   >        指令rom和数据ram均采用异步读数据，以便单周期CPU好实现
 //   > 作者  : LOONGSON
 //   > 日期  : 2016-04-14
@@ -10,6 +10,7 @@
 module single_cycle_cpu(
     input clk,    // 时钟
     input resetn,  // 复位信号，低电平有效
+    input negative_test,  // 1 时在阶乘结果上继续执行负数测试
 
     //display data
     input  [ 4:0] rf_addr,
@@ -17,7 +18,8 @@ module single_cycle_cpu(
     output [31:0] rf_data,
     output [31:0] mem_data,
     output [31:0] cpu_pc,
-    output [31:0] cpu_inst
+    output [31:0] cpu_inst,
+    output        cpu_done
     );
 
 //---------------------------------{取指}begin------------------------------------//
@@ -46,8 +48,9 @@ module single_cycle_cpu(
     wire [31:0] inst;
     assign inst_addr = pc;  // 指令地址：指令长度32位
     inst_rom inst_rom_module(         // 指令存储器
-        .addr      (inst_addr[6:2]),  // I, 5,指令地址
-        .inst      (inst          )   // O, 32,指令
+        .addr          (inst_addr[6:2]),  // 每条指令占 4 字节
+        .negative_test (negative_test ),
+        .inst          (inst          )
     );
     assign cpu_pc = pc;       //display pc
     assign cpu_inst = inst;
@@ -101,13 +104,17 @@ module single_cycle_cpu(
     assign inst_SW    = (op == 6'b101011);                  // 向内存存储
     assign inst_LUI   = (op == 6'b001111);                  // 立即数装载高半字节
     assign inst_J     = (op == 6'b000010);                  // 直接跳转
+    // SPECIAL2 opcode=011100，funct=000010，sa 必须为 0。
+    wire inst_MUL = (op == 6'b011100) && sa_zero && (funct == 6'b000010);
 
     // 无条件跳转判断
     wire        j_taken;
     wire [31:0] j_target;
     assign j_taken  = inst_J;
-    // 无条件跳转目标地址：PC={PC[31:28],target<<2}
-    assign j_target = {pc[31:28], target, 2'b00};
+    // J 的高 4 位来自 PC+4，指令里的 26 位地址左移 2 位。
+    assign j_target = {seq_pc[31:28], target, 2'b00};
+    // 测试程序以 J 自循环结束，进入该地址时结果已经写回。
+    assign cpu_done = resetn && inst_J && (j_target == pc);
 
     //分支跳转
     wire        beq_taken;
@@ -115,8 +122,9 @@ module single_cycle_cpu(
     wire [31:0] br_target;
     assign beq_taken = (rs_value == rt_value);       // BEQ跳转条件：GPR[rs]=GPR[rt]
     assign bne_taken = ~beq_taken;                   // BNE跳转条件：GPR[rs]≠GPR[rt]
-    assign br_target[31:2] = pc[31:2] + {{14{offset[15]}}, offset};
-    assign br_target[1:0]  = pc[1:0];    // 分支跳转目标地址：PC=PC+offset<<2
+    // BEQ/BNE 的字偏移量以 PC+4 为基准。0C:114B0003 跳到 1C。
+    assign br_target[31:2] = seq_pc[31:2] + {{14{offset[15]}}, offset};
+    assign br_target[1:0]  = seq_pc[1:0];
 
     //跳转指令的跳转信号和跳转目标地址
     assign jbr_taken = j_taken              // 指令跳转：无条件跳转 或 满足分支跳转条件
@@ -190,11 +198,10 @@ module single_cycle_cpu(
 //----------------------------------{译码}end-------------------------------------//
 
 //---------------------------------{执行}begin------------------------------------//
-    // MIPS SPECIAL2 MUL writes the low 32 product bits into rd.
-    wire inst_MUL = (op == 6'b011100) && sa_zero && (funct == 6'b000010);
-    wire signed [31:0] mul_low = $signed(rs_value) * $signed(rt_value);
+    // MUL 在当前周期读 rs 和 rt，按有符号数相乘，低 32 位送往写回。
+    wire signed [63:0] mul_product = $signed(rs_value) * $signed(rt_value);
     wire [31:0] base_alu_result;
-    wire [31:0] alu_result = inst_MUL ? mul_low : base_alu_result;
+    wire [31:0] alu_result = inst_MUL ? mul_product[31:0] : base_alu_result;
 
     alu alu_module(
         .alu_control  (alu_control ),  // I, 12, ALU控制信号
@@ -229,6 +236,7 @@ module single_cycle_cpu(
     wire inst_wdest_rt;   // 寄存器堆写入地址为rt的指令
     wire inst_wdest_rd;   // 寄存器堆写入地址为rd的指令
     assign inst_wdest_rt = inst_ADDIU | inst_LW | inst_LUI;
+    // MUL 与其他写 rd 的指令共用寄存器写回端口。
     assign inst_wdest_rd = inst_MUL | inst_ADDU | inst_SUBU | inst_SLT | inst_AND | inst_NOR
                           | inst_OR   | inst_XOR  | inst_SLL | inst_SRL;                   
     // 寄存器堆写使能信号，非复位状态下有效

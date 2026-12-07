@@ -12,6 +12,7 @@ module single_cycle_cpu_display(
 
     //脉冲开关，用于产生脉冲clk，实现单步执行
     input btn_clk,
+    input sw_neg,    // SW18，复位时选择是否在 6! 后运行负数测试
 
     //触摸屏相关接口，不需要更改
     output lcd_rst,
@@ -31,6 +32,15 @@ module single_cycle_cpu_display(
         .clk(clk), .resetn(resetn),
         .lab_clk(lab_clk), .lab_resetn(lab_resetn), .raw_lcd_clk(raw_lcd_clk)
     );
+
+    (* ASYNC_REG = "TRUE" *) reg [1:0] neg_switch_sync = 2'b00;
+    reg negative_test = 1'b0;
+    always @(posedge lab_clk) begin
+        neg_switch_sync <= {neg_switch_sync[0], sw_neg};
+        // 复位期间采样拨码开关，运行期间保持当前程序。
+        if (!lab_resetn)
+            negative_test <= neg_switch_sync[1];
+    end
 
 //-----{时钟和复位信号}begin
 //不需要更改，用于单步调试
@@ -61,6 +71,7 @@ module single_cycle_cpu_display(
     //用于在FPGA板上显示结果
     wire [31:0] cpu_pc;    //CPU的PC
     wire [31:0] cpu_inst;  //该PC取出的指令
+    wire        cpu_done;  //程序已进入结束自循环
     wire [ 4:0] rf_addr;   //扫描寄存器堆的地址
     wire [31:0] rf_data;   //寄存器堆从调试端口读出的数据
     reg  [31:0] mem_addr;  //要观察的内存地址
@@ -68,13 +79,15 @@ module single_cycle_cpu_display(
     single_cycle_cpu cpu(
         .clk     (cpu_clk   ),
         .resetn  (lab_resetn    ),
+        .negative_test(negative_test),
 
         .rf_addr (rf_addr ),
         .mem_addr(mem_addr),
         .rf_data (rf_data ),
         .mem_data(mem_data),
         .cpu_pc  (cpu_pc  ),
-        .cpu_inst(cpu_inst)
+        .cpu_inst(cpu_inst),
+        .cpu_done(cpu_done)
     );
 //-----{调用单周期CPU模块}end
 
@@ -130,6 +143,9 @@ module single_cycle_cpu_display(
         end
     end
     assign rf_addr = display_number-6'd5;
+    // 寄存器编号按十进制显示，如 $t2 为 REG10、$t3 为 REG11。
+    wire [7:0] reg_tens = 8'd48 + (rf_addr / 5'd10);
+    wire [7:0] reg_ones = 8'd48 + (rf_addr % 5'd10);
 //-----{从触摸屏获取输入}end
 
 //-----{输出到触摸屏显示}begin
@@ -141,9 +157,7 @@ module single_cycle_cpu_display(
         if (display_number >6'd4 && display_number <6'd37 )
         begin  //块号5~36显示32个通用寄存器的值
             display_valid <= 1'b1;
-            display_name[39:16] <= "REG";
-            display_name[15: 8] <= {4'b0011,3'b000,rf_addr[4]};
-            display_name[7 : 0] <= {4'b0011,rf_addr[3:0]}; 
+            display_name        <= {"REG", reg_tens, reg_ones};
             display_value       <= rf_data;
           end
         else
@@ -172,6 +186,18 @@ module single_cycle_cpu_display(
                     display_valid <= 1'b1;
                     display_name  <= "MDATA";
                     display_value <= mem_data;
+                end
+                6'd37 :
+                begin
+                    display_valid <= 1'b1;
+                    display_name  <= "MODE ";
+                    display_value <= {31'd0, negative_test};
+                end
+                6'd38 :
+                begin
+                    display_valid <= 1'b1;
+                    display_name  <= "DONE ";
+                    display_value <= {31'd0, cpu_done};
                 end
                 default :
                 begin

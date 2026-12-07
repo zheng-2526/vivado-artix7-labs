@@ -7,9 +7,12 @@ set_property PACKAGE_PIN Y3 [get_ports resetn]
 #脉冲开关，用于输入作为单步执行的clk
 set_property PACKAGE_PIN Y5 [get_ports btn_clk]
 
+# SW18 选择阶乘或阶乘加负数测试
+set_property PACKAGE_PIN AC21 [get_ports sw_neg]
+set_property IOSTANDARD LVCMOS33 [get_ports sw_neg]
+
 set_property IOSTANDARD LVCMOS33 [get_ports clk]
 set_property IOSTANDARD LVCMOS33 [get_ports resetn]
-SET_PROPERTY IOSTANDARD LVCMOS33 [get_ports btn_clk]
 
 #触摸屏引脚连接
 set_property PACKAGE_PIN J25 [get_ports lcd_rst]

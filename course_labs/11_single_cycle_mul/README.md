@@ -2,7 +2,26 @@
 
 [下载 11single_cycle_mul_display.bit](bitstream/11single_cycle_mul_display.bit)
 
-单周期 CPU 增加 MIPS MUL 指令。初次复位后单步执行，预置程序把 −3×7 写到 REG03，再存入字节地址 0。执行四条指令后 REG03 和 MDATA 应为 FFFFFFEB。
+这版单周期 CPU 增加了 MIPS `MUL rd, rs, rt`，并把课程通知的阶乘及负数测试写入了 [inst_rom.v](inst_rom.v)。复位后从 `PC=00000000` 开始，每次按下再松开 **SW_STEP0** 执行一条指令。
 
-当前目录包含本实验的 Verilog 和 `board.xdc`，共享组件在 [common](../common/)。
-Vivado 下载方法、拨码开关和完整验收步骤见 [上板说明](../../docs/board-guide.md)。
+## 上板验收
+
+1. 用 Vivado **Program Device** 下载本页的比特流。
+2. 先拨好 **SW18**，再按一次 **FPGA_RST**。屏幕的 `MODE` 显示所选模式。
+3. 按 **SW_STEP0** 单步。`PC` 和 `INST` 显示即将执行的指令。当 `PC=00000014` 时，`INST=71484002` 对应 `mul $t0,$t2,$t0`。再按一步，`REG08` 刷新乘积。
+
+| SW18 | 模式 | 完成步数 | `PC`（十六进制） | `REG08`（`$t0`） | `REG09`（`$t1`） |
+|---|---|---:|---|---|---|
+| 向上 | `MODE=0`，6! | 24 | `0000001C` | `000002D0`（720） | — |
+| 向下 | `MODE=1`，6! 后乘以 −1 | 26 | `00000024` | `000002D0`（720） | `FFFFFD30`（−720） |
+
+完成时 `DONE=00000001`，`REG10`（`$t2`）和 `REG11`（`$t3`）都是 `00000006`。循环中 `REG08` 的十进制值依次为 1、2、6、24、120、720。LCD 的数值按十六进制显示。`MADDR` 和 `MDATA` 是原工程的内存观察项，本次验收结果在通用寄存器里。
+
+## 代码说明
+
+- [single_cycle_cpu.v](single_cycle_cpu.v) 在译码中识别 `opcode=011100`、`funct=000010`、`sa=0`。执行级把 `rs` 和 `rt` 的值按有符号数相乘，写回级把乘积低 32 位写入 `rd`。
+- [inst_rom.v](inst_rom.v) 保留课程给的机器码。`BEQ` 用 `PC+4+(offset<<2)` 算分支目标，`114B0003` 在 `PC=0C` 比较相等时跳到 `1C`。实验采用无延迟槽的简化单周期数据通路。
+- [single_cycle_cpu_display.v](single_cycle_cpu_display.v) 接收板上的单步按键和 SW18，并显示寄存器、`PC`、`INST` 和 `DONE`。
+- [tb_factorial.v](tests/tb_factorial.v) 检查每一步取指、两种模式的寄存器写回与结束地址。
+
+[Vivado 下载步骤](../../docs/board-guide.md) · [GBK 中文注释兼容包](../../downloads/Vivado2019.2-GBK-comments.zip)

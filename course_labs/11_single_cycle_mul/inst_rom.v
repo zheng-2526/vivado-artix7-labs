@@ -1,64 +1,26 @@
 `timescale 1ns / 1ps
-//*************************************************************************
-//   > 文件名: inst_rom.v
-//   > 描述  ：异步指令存储器模块，采用寄存器搭建而成，类似寄存器堆
-//   >         内嵌好指令，只读，异步读
-//   > 作者  : LOONGSON
-//   > 日期  : 2016-04-14
-//*************************************************************************
+
+// 异步指令 ROM，按课程通知中的机器码运行 6! 与负数测试。
+// addr 是字地址，CPU 把字节地址 PC 除以 4 后接入。
 module inst_rom(
-    input      [4 :0] addr, // 指令地址
-    output reg [31:0] inst       // 指令
-    );
-
-    wire [31:0] inst_rom[19:0];  // 指令存储器，字节地址7'b000_0000~7'b111_1111
-    //------------- 指令编码 ---------|指令地址|--- 汇编指令 -----|- 指令结果 -----//
-    assign inst_rom[ 0] = 32'h2401FFFD; // 00: addiu $1,$0,-3
-    assign inst_rom[ 1] = 32'h24020007; // 04: addiu $2,$0,7
-    assign inst_rom[ 2] = 32'h70221802; // 08: mul   $3,$1,$2  => FFFFFFEB
-    assign inst_rom[ 3] = 32'hAC030000; // 0C: sw    $3,0($0)
-    assign inst_rom[ 4] = 32'h08000004; // 10: j     0x10
-    assign inst_rom[ 5] = 32'h00000000; // nop
-    assign inst_rom[ 6] = 32'h00000000; // nop
-    assign inst_rom[ 7] = 32'h00000000; // nop
-    assign inst_rom[ 8] = 32'h00000000; // nop
-    assign inst_rom[ 9] = 32'h00000000; // nop
-    assign inst_rom[10] = 32'h00000000; // nop
-    assign inst_rom[11] = 32'h00000000; // nop
-    assign inst_rom[12] = 32'h00000000; // nop
-    assign inst_rom[13] = 32'h00000000; // nop
-    assign inst_rom[14] = 32'h00000000; // nop
-    assign inst_rom[15] = 32'h00000000; // nop
-    assign inst_rom[16] = 32'h00000000; // nop
-    assign inst_rom[17] = 32'h00000000; // nop
-    assign inst_rom[18] = 32'h00000000; // nop
-    assign inst_rom[19] = 32'h00000000; // nop
-
-    //读指令,取4字节
-    always @(*)
-    begin
+    input      [4:0] addr,
+    input            negative_test,
+    output reg [31:0] inst
+);
+    always @* begin
         case (addr)
-            5'd0 : inst <= inst_rom[0 ];
-            5'd1 : inst <= inst_rom[1 ];
-            5'd2 : inst <= inst_rom[2 ];
-            5'd3 : inst <= inst_rom[3 ];
-            5'd4 : inst <= inst_rom[4 ];
-            5'd5 : inst <= inst_rom[5 ];
-            5'd6 : inst <= inst_rom[6 ];
-            5'd7 : inst <= inst_rom[7 ];
-            5'd8 : inst <= inst_rom[8 ];
-            5'd9 : inst <= inst_rom[9 ];
-            5'd10: inst <= inst_rom[10];
-            5'd11: inst <= inst_rom[11];
-            5'd12: inst <= inst_rom[12];
-            5'd13: inst <= inst_rom[13];
-            5'd14: inst <= inst_rom[14];
-            5'd15: inst <= inst_rom[15];
-            5'd16: inst <= inst_rom[16];
-            5'd17: inst <= inst_rom[17];
-            5'd18: inst <= inst_rom[18];
-            5'd19: inst <= inst_rom[19];
-            default: inst <= 32'd0;
+            5'd0: inst = 32'h240B0006; // 00: addiu $t3, $zero, 6
+            5'd1: inst = 32'h24080001; // 04: addiu $t0, $zero, 1
+            5'd2: inst = 32'h240A0001; // 08: addiu $t2, $zero, 1
+            5'd3: inst = 32'h114B0003; // 0C: beq   $t2, $t3, ending
+            5'd4: inst = 32'h254A0001; // 10: addiu $t2, $t2, 1
+            5'd5: inst = 32'h71484002; // 14: mul   $t0, $t2, $t0
+            5'd6: inst = 32'h08000003; // 18: j     loop (0C)
+            // 1C: 阶乘模式在此自循环。负数模式先执行 addiu $t1, $zero, -1。
+            5'd7: inst = negative_test ? 32'h2409FFFF : 32'h08000007;
+            5'd8: inst = negative_test ? 32'h71284802 : 32'd0; // 20: mul $t1, $t1, $t0
+            5'd9: inst = negative_test ? 32'h08000009 : 32'd0; // 24: j ending1
+            default: inst = 32'd0;
         endcase
     end
 endmodule
