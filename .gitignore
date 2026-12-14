@@ -1,6 +1,9 @@
 # Local Vivado and build output
 /.Xil/
 /course_output/
+/course_labs/14_multi_cycle_sqrt/build*/
+/course_labs/14_multi_cycle_sqrt/.Xil/
+/course_labs/14_multi_cycle_sqrt/*.out
 *.jou
 *.log
 *.str

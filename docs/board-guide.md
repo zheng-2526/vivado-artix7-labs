@@ -9,7 +9,7 @@
 3. 右键 **xc7a200t_0 → Program Device**，选择本次实验的一个 .bit 文件并点击 **Program**。
 4. 屏幕就绪后按该实验的步骤操作。换实验时重新选另一个 .bit 下载即可。
 
-下文的开关按板上丝印 SW18～SW25 称呼。拨下为 1，拨上为 0。需要触摸输入时，先拨好开关，再点 **START INPUTING**，键入十六进制数字，点 **OK**。FPGA_RST 会复位当前实验。实验 6、7、8 使用下方的 **SW_STEP0** 单步，实验 11 使用上方的 **SW_STEP1**。按下再松开一次完成一个时钟步。
+下文的开关按板上丝印 SW18～SW25 称呼。拨下为 1，拨上为 0。需要触摸输入时，先拨好开关，再点 **START INPUTING**，键入数字，点 **OK**。实验 14 的被开方数按十进制输入，其余实验按十六进制输入。FPGA_RST 会复位当前实验。实验 6、7、8 使用下方的 **SW_STEP0** 单步，实验 11、14 使用上方的 **SW_STEP1**。一次单步需要按下再松开。
 
 ## 截图里的八项
 
@@ -58,11 +58,20 @@
 | 12data_ram_display.bit | 数据 RAM。SW18:SW19 的 00 输入 ADDR、01 输入 WDATA、10 输入 T_ADD。SW20～SW23 是四个字节写使能，先全部向上输入地址和数据，再拨下对应写使能写入，最后拨回。例：ADDR=4、WDATA=12345678，全字写入后输入 T_ADD=4，T_DAT 应显示 12345678。 |
 | 13bcd_counter_display.bit | 八个拨码开关组成一个 0～255 的二进制输入，LCD 显示 INPUT（十六进制）和 BCD（十进制数字）。SEC 每秒加 1，59 后回到 00。LED 显示各开关状态。配套的 board.xdc 可以用来练习重新分配引脚。 |
 
+## 实验 14 · 多周期 CPU 求整数平方根
+
+下载 [14multi_cycle_sqrt_SW_STEP1.bit](../course_labs/14_multi_cycle_sqrt/bitstream/14multi_cycle_sqrt_SW_STEP1.bit?raw=true)。[源码索引与完整验收步骤](../course_labs/14_multi_cycle_sqrt/)列出了老师的 21 条指令和各步的屏幕值。
+
+1. SW18、SW19 都向上，按一下 FPGA_RST。按 SW_STEP1 到第 4 次，看 MULTU 把 3 × 3 的结果 9 存入 LO。再按一次，看 MFLO 把 9 送入 REG10。
+2. SW18 向下自动运行。看到 DONE=1 后读 REG08，默认 31 的整数平方根为 5。此时 LO 和 REG10 保留最后试算的 36，十六进制为 24。
+3. 要换数，保持 SW18 向下，点 **START INPUTING**，输入十进制 100 后点 **OK**。R_DEC 应为 10。按复位会恢复烧录时的默认数。
+4. 要演示多周期，把 SW18 拨上、SW19 拨下并复位。逐次按 SW_STEP1，看第一条指令经过五拍，STATE 从 1 依次变为 2、3、4、5、1。
+
 ## 源码和构建
 
 实验目录按数字分开。寄存器堆、存储器、CPU 和 LCD 驱动沿用龙芯培训资料的示例接口；串行／Booth 乘法器和数字逻辑演示是本工程新增的 RTL。Wallace 版保留课程树结构并修正压缩器连接。加法器、ALU、单周期 MUL、CPU 存储器和上板时钟均做了适配。
 
-源码包中的 course_labs 下有 Verilog、引脚约束、CPU 程序及配套 LCD 检查点。保留目录结构，用 Vivado 2019.2 运行 scripts/build_course_labs.tcl 就能重新生成。举例：
+实验 14 单独运行 [build.bat](../course_labs/14_multi_cycle_sqrt/build.bat)，从 [inst_multicycle.coe](../course_labs/14_multi_cycle_sqrt/inst_multicycle.coe#L3-L23) 读入程序。实验 01～13 保留仓库目录结构，用 Vivado 2019.2 运行下面的命令即可重新生成。
 
 ~~~powershell
 vivado -mode batch -source .\scripts\build_course_labs.tcl

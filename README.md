@@ -1,6 +1,6 @@
 # Vivado Artix-7 实验合集
 
-本仓库包含 13 个可独立构建和下载的 FPGA 实验，目标板卡为 **FPGA-A7-PRJ-UDB-V1.3**，目标器件为 **XC7A200T-FBG676-2**。实验按目录分开，每个目录都有 Verilog、引脚约束、下载说明和对应的比特流。
+本仓库包含 14 个可独立构建和下载的 FPGA 实验，目标板卡为 **FPGA-A7-PRJ-UDB-V1.3**，目标器件为 **XC7A200T-FBG676-2**。实验按目录分开，每个目录都有 Verilog、引脚约束、下载说明和对应的比特流。
 
 ## 实验目录
 
@@ -19,6 +19,7 @@
 | 11 | [带 MUL 指令的单周期 CPU](course_labs/11_single_cycle_mul/) · [单文件中文讲解版](course_labs/11_single_cycle_mul/walkthrough/11single_cycle_mul_SW_STEP1.v) |
 | 12 | [数据 RAM](course_labs/12_data_ram/) |
 | 13 | [BCD、计数器与引脚演示](course_labs/13_digital_logic/) |
+| 14 | [多周期 CPU 求整数平方根（MULTU、MFLO）· 源码位置与验收步骤](course_labs/14_multi_cycle_sqrt/) · [单文件源码](course_labs/14_multi_cycle_sqrt/multi_cycle_sqrt.v) · [完整实验包](downloads/14multi_cycle_sqrt_SW_STEP1.zip?raw=true) |
 
 ## 下载到板上
 
@@ -26,7 +27,9 @@
 
 ## 从源码构建
 
-把仓库克隆到短英文路径，并在 Vivado 2019.2 的命令行环境下运行以下命令。构建产物写入 `course_output/bit/`，报告写入 `course_output/reports/`。
+**实验 14** 有独立的构建脚本。解压[完整实验包](downloads/14multi_cycle_sqrt_SW_STEP1.zip?raw=true)后双击 `build.bat`，或在 [14_multi_cycle_sqrt](course_labs/14_multi_cycle_sqrt/) 目录运行 `vivado -mode batch -source build.tcl`。新生成的比特流在该目录的 `build/` 下。实验包内的中文源码采用 GBK 编码，适合在中文版 Windows 上用 Vivado 2019.2 打开。
+
+**实验 01～13** 使用以下脚本。把仓库克隆到短英文路径，并在 Vivado 2019.2 的命令行环境下运行以下命令。构建产物写入 `course_output/bit/`，报告写入 `course_output/reports/`。
 
 ~~~powershell
 vivado -mode batch -source .\scripts\build_course_labs.tcl
