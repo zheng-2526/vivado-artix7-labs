@@ -16,7 +16,7 @@
 | 08 | [五级流水线 CPU](course_labs/8_pipeline_cpu/) |
 | 09 | [基 4 Booth 乘法器](course_labs/9_booth/) |
 | 10 | [Wallace 树乘法器](course_labs/10_wallace/) |
-| 11 | [带 MUL 指令的单周期 CPU](course_labs/11_single_cycle_mul/) |
+| 11 | [带 MUL 指令的单周期 CPU](course_labs/11_single_cycle_mul/) · [单文件中文讲解版](course_labs/11_single_cycle_mul/walkthrough/11single_cycle_mul_SW_STEP1.v) |
 | 12 | [数据 RAM](course_labs/12_data_ram/) |
 | 13 | [BCD、计数器与引脚演示](course_labs/13_digital_logic/) |
 

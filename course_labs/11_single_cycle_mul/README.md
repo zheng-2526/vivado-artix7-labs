@@ -4,6 +4,14 @@
 
 这版单周期 CPU 增加了 MIPS `MUL rd, rs, rt`，并把课程通知的阶乘及负数测试写入了 [inst_rom.v](inst_rom.v)。复位后从 `PC=00000000` 开始，每次按下再松开 **SW_STEP1** 执行一条指令。
 
+## 单文件中文讲解版
+
+验收时可以直接[在 GitHub 上查看完整代码](walkthrough/11single_cycle_mul_SW_STEP1.v)，或[下载适用于 Vivado 2019.2 的 GBK 源码包](walkthrough/11single_cycle_mul_SW_STEP1-GBK.zip?raw=true)。压缩包中只有一个 `.v` 文件，解压后用 **File → Open File** 打开即可。
+
+文件合并了本版的 8 个 Verilog 模块，开头列出 17 段讲解的行号。第 5 步停在 `PC=14` 时，可以依次展示 [程序里的 MUL](walkthrough/11single_cycle_mul_SW_STEP1.v#L76-L79)、[机器码拆解](walkthrough/11single_cycle_mul_SW_STEP1.v#L148-L156)、[乘法计算](walkthrough/11single_cycle_mul_SW_STEP1.v#L312-L321) 和 [寄存器写回](walkthrough/11single_cycle_mul_SW_STEP1.v#L356-L370)，再按一次 **SW_STEP1** 看 `REG08` 从 1 变成 2。
+
+单文件版与本页的 `.bit` 配套，现有构建脚本仍使用分开的源码。若用单文件版重新构建，请保留 `board.xdc` 和 `common/lcd_module.dcp`，避免重复加入同名模块。
+
 ## 上板验收
 
 1. 用 Vivado **Program Device** 下载本页的比特流。
