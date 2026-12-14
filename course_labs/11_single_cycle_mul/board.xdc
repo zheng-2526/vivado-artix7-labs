@@ -4,8 +4,8 @@ set_property PACKAGE_PIN AC19 [get_ports clk]
 #脉冲开关，用于输入作为复位信号，低电平有效
 set_property PACKAGE_PIN Y3 [get_ports resetn]
 
-#脉冲开关，用于输入作为单步执行的clk
-set_property PACKAGE_PIN Y5 [get_ports btn_clk]
+# SW_STEP1（上方按键），按下为低电平。SW_STEP0 不参与单步。
+set_property PACKAGE_PIN V6 [get_ports btn_clk]
 
 # SW18 选择阶乘或阶乘加负数测试
 set_property PACKAGE_PIN AC21 [get_ports sw_neg]

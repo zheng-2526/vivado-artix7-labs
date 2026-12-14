@@ -5,12 +5,14 @@
 //   > 作者  : LOONGSON
 //   > 日期  : 2016-04-14
 //*************************************************************************
-module single_cycle_cpu_display(
+module single_cycle_cpu_display #(
+    parameter integer DEBOUNCE_CYCLES = 500000  // 25 MHz 下为 20 ms
+)(
     //时钟与复位信号
     input clk,
     input resetn,    //后缀"n"代表低电平有效
 
-    //脉冲开关，用于产生脉冲clk，实现单步执行
+    // SW_STEP1 低电平有效。按下再松开，执行一条指令。
     input btn_clk,
     input sw_neg,    // SW18，复位时选择是否在 6! 后运行负数测试
 
@@ -42,29 +44,48 @@ module single_cycle_cpu_display(
             negative_test <= neg_switch_sync[1];
     end
 
-//-----{时钟和复位信号}begin
-//不需要更改，用于单步调试
-    wire cpu_clk;    //单周期CPU里使用脉冲开关作为时钟，以实现单步执行
-	 reg btn_clk_r1;
-	 reg btn_clk_r2;
+//-----{单步按键同步和消抖}begin
+    // 将异步按键信号同步到 25 MHz 时钟域，只使用第二级的输出。
+    (* ASYNC_REG = "TRUE" *) reg [1:0] step_sync = 2'b00;
     always @(posedge lab_clk)
-    begin
-        if (!lab_resetn)
-        begin
-            btn_clk_r1<= 1'b0;
-        end
-        else
-        begin
-            btn_clk_r1 <= ~btn_clk;
-        end
+        step_sync <= {step_sync[0], btn_clk};
 
-        btn_clk_r2 <= btn_clk_r1;
+    // 复位后先等按键稳定松开，避免复位时按住按键导致误走第一步。
+    localparam WAIT_IDLE = 2'd0, WAIT_PRESS = 2'd1, WAIT_RELEASE = 2'd2;
+    localparam COUNT_BITS = (DEBOUNCE_CYCLES > 1) ? $clog2(DEBOUNCE_CYCLES) : 1;
+    reg [1:0] step_state;
+    reg [COUNT_BITS-1:0] stable_count;
+    reg step_pulse;
+    wire expected_level = (step_state != WAIT_PRESS);
+
+    always @(posedge lab_clk) begin
+        step_pulse <= 1'b0;
+        if (!lab_resetn) begin
+            step_state <= WAIT_IDLE;
+            stable_count <= 0;
+        end else if (step_sync[1] != expected_level) begin
+            stable_count <= 0;  // 触点抖动，重新计算连续稳定的时间
+        end else if (stable_count == DEBOUNCE_CYCLES - 1) begin
+            stable_count <= 0;
+            case (step_state)
+                WAIT_IDLE:  step_state <= WAIT_PRESS;
+                WAIT_PRESS: step_state <= WAIT_RELEASE;
+                WAIT_RELEASE: begin
+                    step_state <= WAIT_PRESS;
+                    step_pulse <= 1'b1;  // 松开后只产生一个时钟周期的使能
+                end
+                default: step_state <= WAIT_IDLE;
+            endcase
+        end else begin
+            stable_count <= stable_count + 1'b1;
+        end
     end
-	 
-	 wire clk_en;
-    assign clk_en = !lab_resetn || (!btn_clk_r1 && btn_clk_r2);
+
+    // CPU 使用同步复位，复位期间也需要时钟。
+    wire cpu_clk;
+    wire clk_en = !lab_resetn || step_pulse;
     BUFGCE cpu_clk_cg(.I(raw_lcd_clk),.CE(clk_en),.O(cpu_clk));
-//-----{时钟和复位信号}end
+//-----{单步按键同步和消抖}end
 
 //-----{调用单周期CPU模块}begin
 
